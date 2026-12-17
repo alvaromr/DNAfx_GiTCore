@@ -6,7 +6,7 @@
 `references/repository.md`, «Hygiene»).
 
 **Decision:** these files stay in git with no licence from their owners, credited in `NOTICE.md` and excluded from
-the MIT licence there and in `LICENSE`:
+the MIT licence there and in `README.md`, «Licence»:
 
 - `src/mixer-panel.png`, the mixer's panel from the Behringer Xenyx 802S quick start guide, drawn under the «Mesa»
   tab.
@@ -18,7 +18,7 @@ the MIT licence there and in `LICENSE`:
 **Value at stake:** truth. The practice keeps the repo's licence from claiming rights its author lacks, and keeps a
 borrowed mark from suggesting who stands behind the project.
 
-**Why it is not at stake:** `LICENSE` and `NOTICE.md` say that these files are not covered by the MIT licence and
+**Why it is not at stake:** `NOTICE.md` and `README.md` say that these files are not covered by the MIT licence and
 belong to their owners, so the licence claims nothing over them, and `NOTICE.md` says the project is not affiliated
 with those brands. The repo is public only so that the people who use it can get it; in practice one person besides
 the owner will. Replacing the drawings with new ones and the factory backup with each user's own would cost work that

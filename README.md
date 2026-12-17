@@ -119,8 +119,8 @@ To change the code: [`AGENTS.md`](AGENTS.md).
 
 ## Licence
 
-The project's own work is under the MIT licence ([`LICENSE`](LICENSE)). The drum recordings, the drawings of the
-mixer's and the pedal's panels and the factory presets are not: they belong to their owners, as
-[`NOTICE.md`](NOTICE.md) details.
+The project's own work is under the MIT licence ([`LICENSE`](LICENSE)). The files listed in
+[`NOTICE.md`](NOTICE.md) are not covered by it: the drum recordings, the drawings of the mixer's and the pedal's
+panels and the factory presets belong to their owners, under the terms `NOTICE.md` gives for each.
 
 This project is not affiliated with, endorsed by or sponsored by Harley Benton, Mooer or Behringer.
