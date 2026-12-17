@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs the gate (pnpm check) before every commit that stages something it checks: the dashboard (src/), its tests, the
+# scripts or the tooling. Installed by pnpm install (the prepare script sets core.hooksPath).
+# It checks what the commit will hold, not the working tree: a copy of the index in a temporary folder, with this
+# clone's node_modules. pnpm exec true first checks that node_modules matches the lockfile, which pnpm cannot check
+# from the copy (it sees another folder).
+set -eu
+if git diff --cached --name-only |
+  grep -qE '^(src/|test/|scripts/|\.githooks/|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|biome\.jsonc|tsconfig\.json)'; then
+  pnpm exec true
+  staged=$(mktemp -d)
+  trap 'rm -rf "$staged"' EXIT
+  git checkout-index --all --prefix="$staged/"
+  ln -s "$PWD/node_modules" "$staged/node_modules"
+  cd "$staged"
+  pnpm --config.verify-deps-before-run=false check
+fi

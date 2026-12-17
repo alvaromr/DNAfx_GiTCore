@@ -1,0 +1,7 @@
+.claude/settings.local.json
+node_modules/
+coverage/
+# personal opinions on the presets, read by agents (see AGENTS.md)
+AGENTS.local.md
+# the owner's presets, backups and notes: their own local repository, outside this one (see README.md)
+/data/

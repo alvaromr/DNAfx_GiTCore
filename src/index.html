@@ -1,0 +1,185 @@
+<!doctype html>
+<!-- WebHID dashboard for the Harley Benton DNAfx GiT Core (HB80). How to start and use it: README.md. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>DNAfx Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c20'/%3E%3Cpath d='M9 6v20M16 6v20M23 6v20' stroke='%234a4d55' stroke-width='2' stroke-linecap='round'/%3E%3Cg fill='%23ffb020'%3E%3Crect x='5' y='17' width='8' height='4.5' rx='1.2'/%3E%3Crect x='12' y='8' width='8' height='4.5' rx='1.2'/%3E%3Crect x='19' y='13' width='8' height='4.5' rx='1.2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>DNAfx GiT Core</h1>
+  <span id="status" class="pill" role="status">Desconectada</span>
+  <button id="btn-connect" type="button" class="primary" data-tip="Abre la pedalera por USB (WebHID). Solo en Chrome, Brave o Edge, y con el editor oficial cerrado: los dos no pueden usarla a la vez.">Conectar</button>
+  <button id="btn-read" type="button" disabled data-tip="Los 200 presets se leen solos al conectar. Vuelve a leerlos si has guardado algo desde la propia pedalera. Solo lee: no cambia nada en ella.">Releer presets</button>
+  <button id="btn-backup" type="button" disabled data-tip="Guarda un .json con los 200 presets tal cual están en la pedalera, para poder restaurarlos después. Guárdalo en la carpeta data/backups/ del repo.">Descargar backup</button>
+  <button id="btn-restore" type="button" disabled data-tip="Vuelve a grabar en la pedalera un backup descargado antes. Solo graba los presets que hayan cambiado y espera la confirmación de la pedalera en cada uno. Para volver a los presets de fábrica, usa la pedalera: SYSTEM → RESET.">Restaurar backup…</button>
+  <input id="restore-file" type="file" accept=".json" hidden>
+</header>
+
+<div role="tablist" aria-label="Vistas">
+  <button type="button" role="tab" id="tab-editor" aria-controls="panel-editor" aria-selected="true"
+    data-tip="Presets de la pedalera y del repo, y la mesa con los 9 bloques del preset que editas.">Mandos</button>
+  <button type="button" role="tab" id="tab-grid" aria-controls="panel-grid" aria-selected="false" tabindex="-1"
+    data-tip="Los 200 presets en rejilla, con ampli y pedal de cada uno. Flechas: cambiar de preset (Alt+flechas lo mueve de hueco). Espacio: volver al preset anterior, para alternar entre dos. Con la pedalera conectada, arrastra una tarjeta entre dos para moverla ahí, o encima de otra para sustituirla por una copia. Doble clic: abrirlo en «Mandos». ☆: favorito. Botón derecho sobre uno: más acciones (comparar, exportar, vaciar…).">Presets</button>
+  <button type="button" role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1"
+    data-tip="Pone dos presets uno al lado del otro y marca en qué se diferencian, bloque a bloque: de la pedalera, del repo, el que editas o lo guardado en su hueco.">Comparar</button>
+  <button type="button" role="tab" id="tab-rhythm" aria-controls="panel-rhythm" aria-selected="false" tabindex="-1"
+    data-tip="La batería y el metrónomo de la pedalera (su botón RHYTHM): elige ritmo por nombre, ponlo en marcha o páralo, y ajusta tempo y volumen. Es un ajuste global: no se guarda en los presets.">Ritmos</button>
+  <button type="button" role="tab" id="tab-system" aria-controls="panel-system" aria-selected="false" tabindex="-1"
+    data-tip="Ajustes globales de la pedalera, los mismos que su menú SYSTEM. No van en los presets y se aplican al momento. La pedalera no deja leerlos al conectar: en cursiva ves el último valor conocido, sin confirmar, hasta que cambies el ajuste aquí o en la pedalera.">Sistema de la pedalera</button>
+  <button type="button" role="tab" id="tab-connections" aria-controls="panel-connections" aria-selected="false" tabindex="-1"
+    data-tip="Cómo están conectados los micros, los instrumentos, la mesa, el USB y los cascos para grabar, y qué hace cada mando. Es un dibujo: no cambia nada en la pedalera ni en la mesa.">Mesa</button>
+  <button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" tabindex="-1"
+    data-tip="Registro de los mensajes USB entre la página y la pedalera. Sirve para diagnosticar problemas.">Tráfico USB</button>
+</div>
+
+<div role="tabpanel" id="panel-editor" aria-labelledby="tab-editor" class="layout">
+  <aside>
+    <h2 data-tip="Presets guardados en la pedalera. Al hacer clic, la pedalera cambia a ese preset y se carga aquí para editarlo. Espacio: volver al preset anterior, para alternar entre dos. Con ella conectada, arrastra uno entre dos para moverlo ahí (o Alt+↑/↓), o encima de otro para sustituirlo por una copia. Un preset del Repo, igual: encima sustituye y entre dos lo mete corriendo los de detrás hasta el primer hueco vacío. Nada se graba hasta pulsar «Aplicar». Botón derecho sobre uno: más acciones (favorito, comparar, exportar, vaciar…).">Pedalera</h2>
+    <div class="pending-moves" hidden>
+      <span class="pending-count"></span>
+      <button type="button" class="danger plan-apply">Aplicar</button>
+      <button type="button" class="plan-discard">Descartar</button>
+    </div>
+    <input id="filter" type="search" placeholder="Filtrar" aria-label="Filtrar presets">
+    <ul id="device-list" class="list"><li class="empty">Conecta y lee los presets.</li></ul>
+    <h2 data-tip="Presets .phb de la carpeta data/presets/ del proyecto. Al hacer clic se cargan en el editor sobre el slot seleccionado; la pedalera no cambia hasta que pulses «Guardar en slot».">Repo (.phb)</h2>
+    <ul id="repo-list" class="list"><li class="empty">Cargando…</li></ul>
+  </aside>
+
+  <main>
+    <div class="patchbar">
+      <span id="display" class="display" data-tip="Slot de la pedalera (P001–P200) donde se guardará el preset que estás editando.">P---</span>
+      <input id="name" type="text" maxlength="14" aria-label="Nombre del preset" placeholder="Nombre" data-tip="Nombre que se ve en la pantalla de la pedalera: máximo 14 caracteres, sin ñ, sin tildes y sin guion bajo.">
+      <button id="btn-undo" type="button" disabled aria-keyshortcuts="Meta+Z" data-tip="Deshace el último cambio en este preset (también Cmd+Z). Cada pausa al mover los mandos cuenta como un paso. Al cambiar de preset, el historial empieza de nuevo.">↶ Deshacer</button>
+      <button id="btn-redo" type="button" disabled aria-keyshortcuts="Meta+Shift+Z" data-tip="Vuelve a hacer lo que deshiciste (también Cmd+Mayús+Z).">↷ Rehacer</button>
+      <button id="btn-revert" type="button" disabled data-tip="Descarta todos los cambios de este preset y lo deja como está guardado en la pedalera. Se puede deshacer. Para ver antes qué cambia, pestaña «Comparar».">Restaurar</button>
+      <span class="spacer"></span>
+      <button id="btn-import" type="button" data-tip="Carga un .phb (de este repo, del editor oficial o de guitarpatches, incluidos los del DNAfx GiT grande) o un backup de este dashboard.">Importar…</button>
+      <input id="file" type="file" accept=".phb,.json" hidden>
+      <button type="button" class="riff-toggle">▶ Riff de prueba</button>
+      <input id="riff-file" type="file" accept="audio/*" hidden>
+      <label class="live" data-tip="Con esto activado, cada cambio suena al momento en la pedalera, sin guardarlo en su memoria. Si cambias de preset sin pulsar «Guardar en slot», los cambios se pierden."><input id="live" type="checkbox" checked> En vivo</label>
+      <label class="live" data-tip="Muestra u oculta el bloque del pedal de expresión, aquí al final de la mesa y en «Comparar». Solo sirve si conectas un pedal de expresión a la toma EXP."><input class="exp-toggle" type="checkbox"> Pedal de expresión</label>
+      <button id="btn-export" type="button" data-tip="Descarga el preset que estás editando como .phb, compatible con el editor oficial.">Exportar .phb</button>
+      <button id="btn-write" type="button" class="danger" disabled data-tip="Graba el preset en su slot de la memoria de la pedalera y sustituye lo que hubiera. Pide confirmación con un segundo clic.">Guardar en slot</button>
+    </div>
+    <p id="notice" class="notice notice-out" aria-live="polite"></p>
+    <div id="chain" class="chain"></div>
+  </main>
+</div>
+
+<div role="tabpanel" id="panel-grid" aria-labelledby="tab-grid" class="page grid-page" hidden>
+  <div class="grid-bar">
+    <input id="grid-filter" type="search" placeholder="Filtrar presets" aria-label="Filtrar presets de la rejilla">
+    <button type="button" class="riff-toggle">▶ Riff de prueba</button>
+    <!-- biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and padding; same role -->
+    <div id="grid-modes" class="grid-modes" role="group" aria-labelledby="grid-modes-label">
+      <span id="grid-modes-label" data-tip="Elige cómo colorear las tarjetas. Pulsa una categoría de la leyenda para ver solo esas (puedes marcar varias). Los filtros de distintos modos se combinan: p. ej. «Limpio» en Ganancia y «apagado» en DELAY. Un punto en el botón indica que ese modo tiene filtro.">Colorear y filtrar por</span>
+    </div>
+    <label class="live" data-tip="Oculta las tarjetas que no cumplen los filtros. Sin marcar, solo se atenúan: así ves en qué hueco están y puedes seguir arrastrando a cualquier hueco."><input id="grid-hide" type="checkbox"> Ocultar el resto</label>
+    <button id="grid-clear" type="button" hidden>Quitar filtros</button>
+    <div class="pending-moves" hidden>
+      <span class="pending-count"></span>
+      <button type="button" class="danger plan-apply">Aplicar</button>
+      <button type="button" class="plan-discard">Descartar</button>
+    </div>
+  </div>
+  <!-- biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and padding; same role -->
+  <div id="grid-legend" class="legend" role="group" aria-label="Leyenda y filtro"></div>
+  <p class="notice notice-out" aria-live="polite"></p>
+  <div class="grid-layout">
+    <ul id="preset-grid" class="list" aria-label="Presets de la pedalera"></ul>
+    <aside class="grid-repo">
+      <h2 data-tip="Presets .phb de la carpeta data/presets/ del proyecto. Suéltalos encima de una tarjeta para sustituirla, o entre dos para meterlos ahí: los de detrás se corren hasta el primer hueco vacío. Se graba con «Aplicar».">Repo (.phb)</h2>
+      <ul id="grid-repo" class="list"></ul>
+    </aside>
+  </div>
+</div>
+
+<!-- the same layout as «Mandos» (260 px column + desk): the blocks wrap into the same rows -->
+<div role="tabpanel" id="panel-compare" aria-labelledby="tab-compare" class="layout" hidden>
+  <aside class="compare-side">
+    <h2>Comparar</h2>
+    <label data-tip="Primer preset, en azul. «Lo que editas» es lo que tienes ahora en la mesa de «Mandos», con los cambios sin guardar; «Guardado en…» es lo que hay en ese hueco de la pedalera."><span class="ab a">A</span> <select id="cmp-a" aria-label="Preset A"></select></label>
+    <button id="cmp-swap" type="button" data-tip="Intercambia A y B.">⇄ Intercambiar</button>
+    <label data-tip="Segundo preset, en rosa. Donde coincide con A verás un solo mando o texto en gris; donde no, en el mismo fader un mando azul (A) y uno rosa (B) con sus dos valores, y en los textos uno de cada."><span class="ab b">B</span> <select id="cmp-b" aria-label="Preset B"></select></label>
+    <label class="live" data-tip="Difumina los bloques que son iguales en los dos; siguen en su sitio, como en la mesa. Un bloque apagado en los dos se ve atenuado, pero si sus ajustes difieren cuenta como diferencia: se oiría al encenderlo."><input id="cmp-only" type="checkbox" checked> Solo diferencias</label>
+    <label class="live" data-tip="Muestra u oculta el bloque del pedal de expresión, aquí y en «Mandos». Solo sirve si conectas un pedal de expresión a la toma EXP."><input class="exp-toggle" type="checkbox"> Pedal de expresión</label>
+    <p id="cmp-summary" class="notice" role="status"></p>
+  </aside>
+  <main><div id="cmp-cards" class="chain"></div></main>
+</div>
+
+<div role="tabpanel" id="panel-rhythm" aria-labelledby="tab-rhythm" class="page" hidden>
+  <section class="seq" aria-labelledby="seq-title">
+    <h3 id="seq-title">Caja de ritmos</h3>
+    <p class="notice">Rellena las casillas: cada fila es un sonido y las 16 columnas, un compás. Suena en el ordenador, no con la batería de la pedalera.</p>
+    <div class="rhythm-bar">
+      <button id="seq-play" type="button" class="primary" data-tip="Toca tu patrón en bucle, o lo para.">▶ Reproducir</button>
+      <label data-tip="Tempo de tu patrón, de 40 a 260 pulsos por minuto.">BPM <input id="seq-bpm" type="number" min="40" max="260" step="1"></label>
+      <button id="seq-clear" type="button" data-tip="Vacía las casillas de la parte que ves.">Borrar</button>
+      <!-- biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and padding; same role -->
+      <div id="seq-parts" class="rh-modes" role="group" aria-label="Parte" data-tip="Dos patrones: se ve y suena el elegido. Puedes cambiar mientras suena."></div>
+      <!-- biome-ignore lint/a11y/useSemanticElements: the same -->
+      <div id="seq-styles" class="rh-modes" role="group" aria-label="Estilos" data-tip="Rellena la estrofa y el estribillo con un estilo y su tempo. Sustituye lo que tengas."></div>
+    </div>
+    <div class="seq-body">
+      <div id="seq-grid"></div>
+      <div class="seq-arrange">
+        <button id="seq-chain" type="button" aria-pressed="false" data-tip="Pulsado, al reproducir suenan estos bloques uno detrás de otro y vuelve a empezar. Sin pulsar, se repite la parte que ves.">Encadenar</button>
+        <ol id="seq-song" aria-label="Orden de las partes" data-tip="Arrastra un bloque para cambiarlo de sitio (o Alt y las flechas)."></ol>
+        <button id="seq-add-verse" type="button">+ Estrofa</button>
+        <button id="seq-add-chorus" type="button">+ Estribillo</button>
+      </div>
+    </div>  </section>
+  <h3 class="rh-pedal">Batería de la pedalera</h3>
+  <div id="rh-bar" class="rhythm-bar">
+    <button id="rh-play" type="button" class="primary" data-tip="Pone en marcha o para la batería (o el metrónomo), como el botón RHYTHM de la pedalera.">▶ Reproducir</button>
+    <output id="rh-now" class="display" data-tip="Lo que tiene puesto la pedalera. Si lo cambias en ella, aquí se ve al momento.">—</output>
+    <!-- biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and padding; same role -->
+    <div id="rh-modes" class="rh-modes" role="group" aria-label="Modo">
+      <button type="button" data-mode="0" data-tip="Batería: 40 ritmos de estilos distintos.">Ritmo</button>
+      <button type="button" data-mode="1" data-tip="Metrónomo: solo marca el pulso, con distintos compases.">Metrónomo</button>
+    </div>
+    <label data-tip="Tempo, de 40 a 260 pulsos por minuto.">BPM <input id="rh-bpm" type="range" min="40" max="260" step="1"> <input id="rh-bpm-num" type="number" min="40" max="260" step="1" aria-label="BPM"></label>
+    <button id="rh-tap" type="button" data-tip="Pulsa al ritmo de la canción (3 o 4 veces) y pone ese tempo, como el botón TAP de la pedalera.">Tap</button>
+    <label data-tip="Volumen de la batería, de 0 a 20. No cambia el de la guitarra.">Volumen <input id="rh-vol" type="range" min="0" max="20" step="1"> <output id="rh-vol-out"></output></label>
+  </div>
+  <p id="rh-notice" class="notice"></p>
+  <div id="rh-styles"></div>
+</div>
+
+<div role="tabpanel" id="panel-system" aria-labelledby="tab-system" class="page" hidden>
+  <p class="notice">Ajustes globales: se aplican al momento y no se guardan en los presets. En cursiva, el último valor conocido sin confirmar (la pedalera no deja leerlos al conectar).</p>
+  <div id="system"></div>
+  <img class="pedal-drawing" src="pedal-panel.svg" alt="Panel superior de la DNAfx GiT Core: pantalla, mandos MASTER, MODE y VALUE, botones y los dos pedales.">
+</div>
+<div role="tabpanel" id="panel-connections" aria-labelledby="tab-connections" class="page" hidden>
+  <h1 class="mixer-title">Behringer Xenyx 802S</h1>
+  <div class="mixer-columns">
+    <section class="mixer-card" aria-labelledby="mixer-cables">
+      <h2 id="mixer-cables">Cables de la mesa</h2>
+      <div id="mixer-wiring" class="mixer-diagram"></div>
+      <p class="notice">Sigue una señal: pulsa una y en la mesa se marcan su enchufe y sus mandos.</p>
+      <div id="mixer-signals"></div>
+      <p id="mixer-detail" class="notice" aria-live="polite">Ninguna señal elegida.</p>
+    </section>
+    <section class="mixer-card" aria-labelledby="mixer-inside">
+      <h2 id="mixer-inside">Por dentro de la mesa</h2>
+      <div id="mixer-boxes" class="mixer-diagram"></div>
+      <div class="mixer-actions">
+        <p id="mixer-warning" class="notice warn" role="alert" hidden>Con el puente puesto no pulses STREAM TO MIX: la mezcla se realimenta y pita muy fuerte.</p>
+        <button id="mixer-reset" type="button" class="primary" data-tip="Pone los dos dibujos en la configuración de grabación: oírse en los cascos con la pista 1 y grabar sin ella.">Volver a la configuración de grabación</button>
+      </div>
+    </section>
+  </div>
+</div>
+<div role="tabpanel" id="panel-log" aria-labelledby="tab-log" class="page" hidden><pre id="log"></pre></div>
+</body>
+</html>

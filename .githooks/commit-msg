@@ -1,0 +1,14 @@
+#!/bin/sh
+# Checks the subject of every commit against the convention of AGENTS.md («Non-negotiables»): «Area: Imperative
+# summary», at most 72 characters, with no final period. A subject that git revert writes is accepted as it is.
+# Installed by pnpm install, like pre-commit (the prepare script sets core.hooksPath).
+set -eu
+subject=$(grep -v '^#' "$1" | sed -n '/[^[:space:]]/{p;q;}')
+case "$subject" in 'Revert "'*) exit 0 ;; esac
+if ! printf '%s\n' "$subject" | grep -qE '^(Dashboard|Tests|Tooling|Docs|Repo|Skill): [A-Z].*[^.]$' ||
+  [ "${#subject}" -gt 72 ]; then
+  echo "commit-msg: «${subject}» does not follow the convention." >&2
+  echo "Write «Area: Imperative summary», at most 72 characters, with no final period; Area is Dashboard, Tests," >&2
+  echo "Tooling, Docs, Repo or Skill (AGENTS.md, «Non-negotiables»)." >&2
+  exit 1
+fi

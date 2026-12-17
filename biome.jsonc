@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  // the factory backup stays byte for byte as the dashboard downloaded it
+  "files": { "includes": ["src/**", "!src/factory", "scripts/**", "test/**", "*.json", "*.jsonc"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "arrowParentheses": "asNeeded", "trailingCommas": "all" }
+  },
+  // imports stay in the order they are written: from the core to the views (state, catalog, codec… ui, then the views)
+  "assist": { "actions": { "source": { "organizeImports": "off" } } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        // style.css is ordered by component (list, grid, desk…), each with its states after it; sorting the rules by
+        // specificity instead would scatter them and risk visual changes that no test can see
+        "noDescendingSpecificity": "off"
+      }
+    }
+  }
+}

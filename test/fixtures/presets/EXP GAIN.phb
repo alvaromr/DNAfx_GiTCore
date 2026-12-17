@@ -1,0 +1,109 @@
+{
+  "effectModule" : {
+    "REVERB" : {
+      "TYPE" : 0,
+      "SWITCH" : 1,
+      "Data" : {
+        "LEVEL" : 50,
+        "DECAY" : 50,
+        "TONE" : 50,
+        "P.DELAY" : 109
+      }
+    },
+    "CAB" : {
+      "TYPE" : 5,
+      "SWITCH" : 1,
+      "Data" : {
+        "TUBE" : 3,
+        "MIC" : 0,
+        "DISTANCE" : 100,
+        "CENTER" : 0
+      }
+    },
+    "DS\/OD" : {
+      "TYPE" : 4,
+      "SWITCH" : 0,
+      "Data" : {
+        "VOLUME" : 100,
+        "GAIN" : 7,
+        "TONE" : 100
+      }
+    },
+    "EQ" : {
+      "TYPE" : 2,
+      "SWITCH" : 0,
+      "Data" : {
+        "1.6KHz" : 17,
+        "3.2KHz" : 16,
+        "100Hz" : 17,
+        "800Hz" : 15,
+        "400Hz" : 13,
+        "200Hz" : 14
+      }
+    },
+    "AMP" : {
+      "TYPE" : 16,
+      "SWITCH" : 1,
+      "Data" : {
+        "BASS" : 60,
+        "TREBLE" : 50,
+        "GAIN" : 97,
+        "PRES" : 73,
+        "MST" : 100,
+        "MID" : 50
+      }
+    },
+    "FX\/COMP" : {
+      "TYPE" : 6,
+      "SWITCH" : 1,
+      "Data" : {
+        "LEVEL" : 50,
+        "RATIO" : 50,
+        "ATTACK" : 50,
+        "THRES" : 50
+      }
+    },
+    "NS GATE" : {
+      "TYPE" : 0,
+      "SWITCH" : 1,
+      "Data" : {
+        "THRES" : 30
+      }
+    },
+    "MOD" : {
+      "TYPE" : 4,
+      "SWITCH" : 0,
+      "Data" : {
+        "MIX" : 50,
+        "F.BACK" : 50,
+        "RATE" : 50
+      }
+    },
+    "DELAY" : {
+      "TYPE" : 6,
+      "SWITCH" : 1,
+      "Data" : {
+        "LEVEL" : 25,
+        "F.BACK" : 0,
+        "TIME" : 0,
+        "SUB-D" : 1
+      }
+    }
+  },
+  "Exp" : {
+    "VOL_MIN" : 0,
+    "FUN_SWITCH" : 1,
+    "VOL_MAX" : 100,
+    "PARA_CTRL" : 13,
+    "MODULE_CTRL" : 2,
+    "VOL_SWITCH" : 1
+  },
+  "fileInfo" : {
+    "app" : "HB80 Edit",
+    "app_version" : "V1.0.0",
+    "device" : "HB80",
+    "preset_name" : "EXP GAIN",
+    "schema" : "HB80 Preset",
+    "device_version" : "V1.0.0"
+  }
+}

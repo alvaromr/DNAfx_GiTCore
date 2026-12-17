@@ -1,0 +1,14 @@
+# Supply-chain hardening: wait 4 days before installing a new release, refuse trust downgrades, refuse to run
+# scripts with dependencies out of date, and run no dependency build script unless listed here.
+minimumReleaseAge: 5760
+trustPolicy: no-downgrade
+verifyDepsBeforeRun: error
+allowBuilds: {}
+# c8's file matching (test-exclude 8, its latest) still asks for versions with known advisories (GHSA-g3hv-75wg-m249
+# in glob, and those of minimatch up to GHSA-3924-r96c-gp9w, fixed in 11.0.10): it takes the patched versions, whose
+# API it uses is the same
+overrides:
+  test-exclude>glob: ^14.0.2
+  test-exclude>minimatch: ^11.0.10
+# the tests and tools run on the Node of package.json's engines (26, the LTS line), and nothing installs on another
+engineStrict: true

@@ -1,0 +1,1538 @@
+:root {
+  --bg: #111214;
+  --panel: #1b1c20;
+  --panel-2: #24262b;
+  --line: #33363d;
+  --text: #e9e9ec;
+  --muted: #9a9ca5;
+  --accent: #ffb020; /* selected */
+  --move: #22d3ee; /* move, copy and insert: dragging and pending reorders */
+  --cmp-a: #4aa8ff; /* «Comparar»: preset A */
+  --cmp-b: #ff8fd8; /* «Comparar»: preset B */
+  --led-on: #3ddc84;
+  --danger: #ff5a4f;
+  --on-accent: #1a1200; /* text on the accent */
+  --on-danger: #fff; /* text on the danger colour */
+  --on-light: #111; /* text on the light colours: A and B, and the categories */
+  --fav: #f5d742; /* the star of a favourite */
+  --screen: #0a0a0b; /* the slot display, the value boxes and the USB log: darker than the panels */
+  --screen-edge: #000;
+  --tip-bg: #f2f2f4; /* tooltips, light over the dark page */
+  --tip-text: #151618;
+  --fader-track: #050506;
+  --fader-track-edge: #2c2f35;
+  --fader-knob: linear-gradient(to bottom, #e4e5e7 0%, #a9acb2 40%, #6f7278 60%, #4b4e54 100%); /* brushed metal */
+  --fader-scale: #4a4d55; /* the marks beside a fader */
+  --fader-same: #6f7278; /* «Comparar»: the line on a knob where A and B match */
+  /* the preset grid's category colours, which analysis.js assigns; never orange or cyan (--accent, --move) */
+  --cat-grey: #62656d; /* off, empty, no amp, the rest */
+  --cat-blue: #4aa8ff;
+  --cat-green: #3ddc84;
+  --cat-rose: #ff5c7a;
+  --cat-violet: #b98bff;
+  --cat-lime: #a3e635;
+  --cat-pink: #ff8fd8;
+  --cat-white: #e9e9ec;
+  --cat-brown: #a1887f;
+  --cat-mint: #58d68d;
+  --cat-coral: #ff6b6b;
+  --cat-purple: #c77dff;
+  --cat-sand: #d8c49a;
+  --cat-slate: #8fa3bf;
+  /* «Mesa»: one colour per sound of the mixer, and its areas */
+  --sig-mic1: #ff8a3d;
+  --sig-mic2: #ff6fb5;
+  --sig-guitar: #3ddc84;
+  --sig-drums: #c79a6b;
+  --sig-track: #4aa8ff;
+  --sig-stream-in: #22d3ee;
+  --area-in: rgb(61 220 132 / 9%);
+  --area-out: rgb(255 176 32 / 9%);
+  --control-on: rgb(255 176 32 / 32%);
+  --signal-mark: #b98bff;
+  --signal-mark-fill: rgb(185 139 255 / 28%);
+  --radius: 10px;
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+/* the page fills the window exactly: header, tabs and the active view, which takes the rest */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: the hidden attribute must win over every display rule */
+  display: none !important;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.danger {
+  background: var(--danger);
+  color: var(--on-danger);
+  border-color: var(--danger);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+select,
+input[type="text"],
+input[type="search"],
+input[type="number"] {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+header h1 {
+  font-size: 16px;
+  margin: 0 auto 0 0;
+  letter-spacing: 0.04em;
+}
+.pill {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.pill.ok {
+  color: var(--led-on);
+}
+.pill.err {
+  color: var(--danger);
+}
+
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+}
+aside {
+  border-right: 1px solid var(--line);
+  padding: 12px;
+  overflow: auto;
+}
+aside h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 14px 0 6px;
+  letter-spacing: 0.08em;
+}
+aside input[type="search"] {
+  width: 100%;
+}
+.list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.list button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  display: flex;
+  gap: 8px;
+}
+.list button:hover {
+  background: var(--panel-2);
+}
+.list button[aria-current="true"] {
+  background: var(--panel-2);
+  color: var(--accent);
+}
+.list .num {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.list button[draggable="true"] {
+  cursor: grab;
+}
+
+/* «Presets» tab: grid of cards with the column of repo presets beside it */
+.grid-page {
+  display: flex;
+  flex-direction: column;
+}
+.grid-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.grid-bar input[type="search"] {
+  width: 260px;
+}
+.grid-bar .pending-moves {
+  position: static;
+  margin: 0;
+  flex: 1;
+}
+.grid-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 16px;
+  margin-top: 12px;
+}
+#preset-grid {
+  margin: 0;
+  overflow: auto;
+  align-content: start;
+  padding: 0 6px; /* the padding shows the insert bar on the edges */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 6px;
+}
+#preset-grid li {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#preset-grid li.empty {
+  border: 0;
+  background: none;
+  grid-column: 1 / -1;
+}
+#preset-grid li > button:first-child {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  min-height: 64px;
+  border-radius: 8px;
+}
+#preset-grid li > button:first-child > span:nth-child(2) {
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#preset-grid .num {
+  font-size: 11px;
+}
+#preset-grid .sub {
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#preset-grid .tag {
+  margin: 0;
+}
+#preset-grid li:has(button[aria-current="true"]) {
+  border-color: var(--accent);
+}
+/* the card background is the colour of its category: the button never covers it, neither on hover nor selected */
+#preset-grid li > button:first-child[aria-current="true"] {
+  background: none;
+}
+#preset-grid li > button:first-child:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+/* dropping (grid and «Mandos» list): a bar between two = insert there; a box with a label = replace that slot */
+#preset-grid li[class*="drop-"] {
+  opacity: 1;
+}
+#preset-grid li.drop-before::after,
+#preset-grid li.drop-after::after,
+#device-list li.drop-before::after,
+#device-list li.drop-after::after {
+  content: "";
+  position: absolute;
+  border-radius: 2px;
+  pointer-events: none;
+  background: var(--move);
+  box-shadow: 0 0 8px var(--move);
+}
+#preset-grid li.drop-before::after {
+  top: 2px;
+  bottom: 2px;
+  left: -5px;
+  width: 4px;
+}
+#preset-grid li.drop-after::after {
+  top: 2px;
+  bottom: 2px;
+  right: -5px;
+  width: 4px;
+}
+#device-list li.drop-before::after {
+  left: 0;
+  right: 0;
+  top: -2px;
+  height: 3px;
+}
+#device-list li.drop-after::after {
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+}
+#preset-grid li.drop-replace,
+#device-list li.drop-replace {
+  outline: 2px dashed var(--move);
+  outline-offset: -1px;
+}
+#preset-grid li.drop-replace::after,
+#device-list li.drop-replace::after {
+  content: attr(data-drop-label);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.85);
+  color: var(--move);
+  font-weight: 600;
+  pointer-events: none;
+}
+#device-list li.drop-replace::after {
+  font-size: 12px;
+}
+#preset-grid .fav {
+  position: absolute;
+  top: 4px;
+  right: 30px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0;
+}
+#preset-grid li:hover .fav,
+#preset-grid .fav:focus-visible,
+#preset-grid .fav[aria-pressed="true"] {
+  opacity: 1;
+}
+#preset-grid .fav[aria-pressed="true"] {
+  color: var(--fav);
+}
+#preset-grid .fav:hover {
+  color: var(--fav);
+}
+#preset-grid .trash {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.grid-repo {
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.grid-repo h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 6px;
+  letter-spacing: 0.08em;
+}
+/* colours and filters: --cat is the colour of the category; never orange or cyan, which mean selection and moves */
+.grid-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+.grid-modes > span {
+  color: var(--muted);
+  margin-right: 4px;
+}
+.grid-modes button,
+.legend button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.grid-modes button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.grid-modes button[data-filtered]::after {
+  content: " •";
+  color: var(--accent);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.legend:empty {
+  display: none;
+}
+.legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+.legend button::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cat);
+}
+.legend button[aria-pressed="true"] {
+  border-color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 28%, var(--panel-2));
+}
+.legend .count,
+.legend .matches {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.legend .matches {
+  margin-left: 6px;
+}
+#preset-grid li.tinted {
+  background: color-mix(in srgb, var(--cat) 14%, var(--panel));
+}
+#preset-grid li.tinted::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  border-radius: 8px 0 0 8px;
+  background: var(--cat);
+  pointer-events: none;
+}
+#preset-grid li.dim {
+  opacity: 0.25;
+}
+#device-list li {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+#device-list li > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.list .trash {
+  flex: none;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+.list li:hover .trash,
+.list li:focus-within .trash,
+.list .trash.armed {
+  opacity: 1;
+}
+.list .trash:hover:not(:disabled) {
+  color: var(--danger);
+  background: none;
+}
+.list .trash:disabled {
+  display: none;
+}
+.list .trash.armed {
+  width: auto;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--on-danger);
+  background: var(--danger);
+}
+.list button.moved .num {
+  color: var(--move);
+}
+.list .tag {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--move);
+  white-space: nowrap;
+}
+/* pending reorder (a plain name: ad blockers hide things like «plan-bar») */
+.pending-moves {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0 4px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 12px;
+}
+.pending-moves span {
+  flex: 1;
+  color: var(--move);
+}
+.pending-moves button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+main {
+  padding: 16px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.patchbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.display {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 22px;
+  color: var(--accent);
+  background: var(--screen);
+  border-radius: 6px;
+  padding: 4px 12px;
+  min-width: 96px;
+  text-align: center;
+}
+#name {
+  width: 17ch;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+.spacer {
+  flex: 1;
+}
+label.live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+label.live input {
+  accent-color: var(--led-on);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.notice {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: pre-line;
+}
+.notice.warn {
+  color: var(--accent);
+}
+
+/* each block grows in proportion to its number of faders (--n): the same channel width across the desk */
+.chain {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: stretch;
+  gap: 12px;
+  margin-top: 14px;
+}
+.module {
+  flex: var(--n) 1 calc(var(--n) * 58px + 26px);
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.module.off {
+  opacity: 0.6;
+}
+.module header {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.module h3 {
+  font-size: 13px;
+  margin: 0;
+  letter-spacing: 0.06em;
+}
+.led {
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0;
+  position: relative;
+}
+.led::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: left 0.12s;
+}
+.led[aria-pressed="true"]::after {
+  left: 16px;
+  background: var(--led-on);
+  box-shadow: 0 0 8px var(--led-on);
+}
+.module select.model {
+  width: 100%;
+}
+.exp-module .model-info {
+  height: auto;
+  -webkit-line-clamp: unset;
+} /* the whole note, not cut */
+/* the gear the chosen model emulates: 2 fixed lines so that every block has the same height */
+.model-info {
+  margin: 6px 0 10px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  height: 2.7em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+#tip {
+  position: fixed;
+  z-index: 10;
+  max-width: 320px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--tip-bg);
+  color: var(--tip-text);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+h2[data-tip],
+h3[data-tip],
+.model-info,
+#display {
+  cursor: help;
+}
+/* channel row: selects in a column on the left and faders centred; the same height in every block */
+.row {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+}
+.choices {
+  flex: 0 0 104px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.choices:empty {
+  display: none;
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.choice label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.choice select {
+  width: 100%;
+}
+.faders {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* mixing desk faders */
+.fader {
+  flex: 1 1 0;
+  max-width: 72px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.fader label {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.04em;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fader input[type="number"] {
+  width: 44px;
+  padding: 2px 0;
+  text-align: center;
+  font-size: 11px;
+  border-radius: 3px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  color: var(--accent);
+  background: var(--screen);
+  border-color: var(--screen-edge);
+  -moz-appearance: textfield;
+}
+.fader input[type="number"]::-webkit-inner-spin-button {
+  display: none;
+}
+.rail {
+  /* grows to fill the free height of the window (at least 150px) */
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+  width: 44px;
+  /* scale on both sides of the slot */
+  background:
+    repeating-linear-gradient(to bottom, var(--scale) 0 1px, transparent 1px 12px) left 4px top 8px / 8px
+    calc(100% - 15px) no-repeat,
+    repeating-linear-gradient(to bottom, var(--scale) 0 1px, transparent 1px 12px) right 4px top 8px / 8px
+    calc(100% - 15px) no-repeat;
+  --scale: var(--fader-scale);
+}
+.bipolar .rail::after {
+  /* centre detent of the signed faders (EQ, PITCH) */
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.rail input[type="range"] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  margin: 0 auto;
+  width: 28px;
+  height: 100%;
+  background: transparent;
+  cursor: ns-resize;
+}
+.rail input[type="range"]::-webkit-slider-runnable-track {
+  width: 6px;
+  margin: 0 auto;
+  border-radius: 3px;
+  background: var(--fader-track);
+  box-shadow:
+    inset 0 1px 3px #000,
+    0 0 0 1px var(--fader-track-edge);
+}
+.rail input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 16px;
+  margin-left: -11px;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--thumb, var(--accent)), var(--thumb, var(--accent))) center / 100% var(--thumb-line, 2px)
+    no-repeat,
+    var(--fader-knob);
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.rail input[type="range"]:focus-visible {
+  outline: none;
+}
+.rail input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 3px 5px rgba(0, 0, 0, 0.6);
+}
+
+/* view tabs, under the header */
+[role="tablist"] {
+  display: flex;
+  gap: 4px;
+  padding: 8px 16px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+[role="tablist"] [role="tab"] {
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: var(--muted);
+  padding: 7px 16px;
+  margin-bottom: -1px;
+}
+[role="tablist"] [role="tab"]:hover {
+  color: var(--text);
+  border-color: transparent;
+}
+[role="tablist"] [role="tab"][aria-selected="true"] {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--accent);
+}
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+.pedal-drawing {
+  /* the manual draws black on white: inverted, and with screen its black lets the page through */
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  margin-top: 24px;
+  filter: invert(1);
+  mix-blend-mode: screen;
+  opacity: 0.6;
+}
+#system {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px 32px;
+  max-width: 1100px;
+}
+.sys {
+  display: grid;
+  grid-template-columns: 96px 1fr 64px;
+  align-items: center;
+  gap: 10px;
+}
+.sys label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sys input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.sys output {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  color: var(--accent);
+  text-align: right;
+}
+.sys select {
+  grid-column: span 2;
+}
+.sys.stale output,
+.sys.stale select {
+  font-style: italic;
+  opacity: 0.6;
+}
+/* context menu (right click) of a preset, in the «Mandos» list and the «Presets» grid */
+.ctx {
+  position: fixed;
+  z-index: 20;
+  min-width: 240px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.55);
+}
+.ctx p {
+  margin: 0;
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ctx button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.ctx button:hover:not(:disabled),
+.ctx button:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+.ctx button.erase {
+  color: var(--danger);
+}
+.ctx hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}
+/* «Comparar» tab: A and B are chosen in the side column */
+.compare-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.compare-side h2 {
+  margin-top: 0;
+}
+.compare-side > label:not(.live) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.compare-side select {
+  flex: 1;
+  min-width: 0;
+}
+#cmp-swap {
+  align-self: flex-start;
+}
+#cmp-cards {
+  margin-top: 0;
+}
+/* the «Mandos» desk, read only: what matches, one grey fader or text; what differs, one for A and one for B */
+.ab {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--on-light);
+}
+.ab.a {
+  background: var(--cmp-a);
+}
+.ab.b {
+  background: var(--cmp-b);
+}
+.cmp-text {
+  font-size: 12px;
+  padding: 5px 8px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmp-text.same {
+  color: var(--muted);
+}
+/* the model takes the space of the desk's select: if it differs, A and B side by side */
+.cmp-models {
+  display: flex;
+  gap: 6px;
+}
+.cmp-models .cmp-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.cmp-module .model-info span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-module .model-info .a {
+  color: var(--cmp-a);
+}
+.cmp-module .model-info .b {
+  color: var(--cmp-b);
+}
+.cmp-text.a {
+  color: var(--cmp-a);
+  border-color: var(--cmp-a);
+}
+.cmp-text.b {
+  color: var(--cmp-b);
+  border-color: var(--cmp-b);
+}
+.cmp-module.cmp-same {
+  opacity: 0.2;
+  filter: blur(0.6px) grayscale(1);
+} /* «Solo diferencias»: the same in both */
+/* header: the LEDs do not shrink and the name stays on one line */
+.cmp-module header .led {
+  flex: none;
+}
+.cmp-module header h3 {
+  white-space: nowrap;
+}
+.cmp-module .led.a {
+  border-color: var(--cmp-a);
+}
+.cmp-module .led.b {
+  border-color: var(--cmp-b);
+}
+/* read-only fader: one grey thumb if A and B match; otherwise, on the same rail, a blue thumb (A, on the left)
+   and a pink one (B, on the right), with both values on top */
+.cmp-vals {
+  min-width: 44px;
+  padding: 2px 4px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  background: var(--screen);
+  color: var(--muted);
+}
+.cmp-vals .a {
+  color: var(--cmp-a);
+}
+.cmp-vals .b {
+  color: var(--cmp-b);
+}
+.cmp-module .rail input[type="range"] {
+  pointer-events: none;
+  cursor: default;
+  --thumb: var(--fader-same);
+}
+.cmp-module .rail input.a,
+.cmp-module .rail input.b {
+  --thumb-line: 4px;
+}
+.cmp-module .rail input.a {
+  --thumb: var(--cmp-a);
+}
+.cmp-module .rail input.b {
+  --thumb: var(--cmp-b);
+}
+.cmp-module .rail input.a::-webkit-slider-thumb,
+.cmp-module .rail input.b::-webkit-slider-thumb {
+  width: 16px;
+}
+.cmp-module .rail input.a::-webkit-slider-thumb {
+  margin-left: -13px;
+}
+.cmp-module .rail input.b::-webkit-slider-thumb {
+  margin-left: 3px;
+}
+.cmp-module .rail input.b::-webkit-slider-runnable-track {
+  background: transparent;
+  box-shadow: none;
+} /* A draws the rail */
+/* «Ritmos» tab: transport bar (like the pedal's display) and the rhythms by group */
+.rhythm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.rhythm-bar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rhythm-bar input[type="range"] {
+  width: 200px;
+  accent-color: var(--accent);
+}
+.rhythm-bar output {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  color: var(--accent);
+  min-width: 2ch;
+}
+#rh-bpm-num {
+  width: 64px;
+}
+#rh-play {
+  min-width: 130px;
+}
+#rh-now {
+  min-width: 240px;
+  font-size: 18px;
+}
+#rh-now.playing {
+  color: var(--led-on);
+}
+.rh-modes {
+  display: flex;
+  gap: 3px;
+}
+.rh-modes button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#rh-styles section {
+  margin-top: 18px;
+}
+#rh-styles h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.rh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+.rh-grid button {
+  text-align: left;
+  padding: 10px 12px;
+}
+.rh-grid button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--bg);
+}
+.rh-grid button.playing::after {
+  content: " ♪";
+  color: var(--led-on);
+}
+/* «Ritmos», the drum box: a row of steps per sound */
+.seq {
+  margin-bottom: 24px;
+}
+.seq h3,
+.rh-pedal {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+#seq-bpm {
+  width: 64px;
+}
+#seq-play {
+  min-width: 130px;
+}
+.seq-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  margin-top: 12px;
+}
+#seq-grid {
+  display: grid;
+  flex: 1 1 600px;
+  gap: 6px;
+  max-width: 900px;
+}
+.seq-arrange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 280px;
+}
+#seq-chain {
+  width: 100%;
+}
+#seq-chain[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#seq-song {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#seq-song li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: grab;
+}
+#seq-song li[data-part="chorus"] {
+  background: var(--panel-2);
+}
+#seq-song li.now {
+  border-color: var(--accent);
+}
+#seq-song span {
+  flex: 1;
+}
+#seq-song input {
+  width: 48px;
+}
+#seq-song small {
+  color: var(--muted);
+}
+.seq-row {
+  display: grid;
+  grid-template-columns: 110px repeat(16, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.seq-row button {
+  height: 32px;
+  padding: 0;
+}
+.seq-row button.beat {
+  background: var(--line); /* the first step of each beat */
+}
+.seq-row button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.seq-row button.now {
+  border-color: var(--text);
+}
+#log {
+  margin: 0;
+  background: var(--screen);
+  border-radius: 8px;
+  padding: 10px;
+  min-height: 100%;
+  box-sizing: border-box;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .layout {
+    grid-template-rows: auto 1fr;
+  }
+  aside {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    max-height: 40vh;
+  }
+}
+
+/* «Mesa»: the mixer's two diagrams */
+#mixer-signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.mixer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+.mixer-actions .notice {
+  flex: 1 1 240px; /* beside the button, its text wrapping */
+  margin: 0;
+}
+#mixer-signals {
+  gap: 6px;
+}
+#mixer-signals button {
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+#mixer-signals button[aria-pressed="true"] {
+  border-color: var(--signal-mark);
+  background: var(--signal-mark-fill);
+}
+.mixer-title {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.mixer-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.7fr);
+  gap: 16px;
+}
+.mixer-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+.mixer-card h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+@media (max-width: 1100px) {
+  .mixer-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.mixer-diagram svg {
+  display: block;
+  width: 100%;
+  max-height: 75vh;
+  font-size: 30px;
+}
+#mixer-boxes svg {
+  font-size: 24px;
+}
+.mixer-diagram text {
+  fill: var(--text);
+  text-anchor: middle;
+}
+.mixer-diagram path {
+  fill: none;
+}
+.mixer-drawing {
+  /* the guide draws black on white: inverted, and with screen its black lets the page through */
+  filter: invert(1);
+  mix-blend-mode: screen;
+  opacity: 0.6; /* behind the cables, which are what is read */
+}
+.mixer-crop {
+  fill: var(--panel);
+}
+.mixer-device {
+  fill: var(--panel-2);
+  stroke: var(--line);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 6px 10px var(--screen-edge));
+}
+.mixer-diagram .mixer-heading {
+  font-weight: 700;
+}
+.mixer-diagram .mixer-sub {
+  fill: var(--muted);
+  font-size: 0.75em;
+}
+.mixer-diagram .mixer-state {
+  font-size: 0.75em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.mixer-diagram [aria-pressed="false"] text {
+  fill: var(--muted);
+}
+.mixer-chip {
+  fill: var(--sig, var(--line));
+  opacity: 0.16;
+}
+.mixer-area {
+  fill: var(--screen);
+}
+.mixer-area.in {
+  fill: var(--area-in);
+}
+.mixer-area.out {
+  fill: var(--area-out);
+}
+.mixer-diagram .mixer-title {
+  fill: var(--muted);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.mixer-name {
+  font-weight: 600;
+}
+.mixer-control {
+  cursor: pointer;
+}
+.mixer-zone {
+  fill: transparent;
+  stroke: var(--muted);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.mixer-control[aria-pressed="true"] .mixer-zone {
+  fill: var(--control-on);
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: none;
+}
+.mixer-control:hover .mixer-zone {
+  stroke: var(--accent);
+  stroke-width: 2.5px;
+}
+.mixer-control:focus-visible .mixer-zone {
+  stroke: var(--text);
+  stroke-width: 2px;
+}
+/* a click leaves no blue box around the control (the browser rings a focused SVG group); the keyboard still shows it */
+.mixer-control:focus:not(:focus-visible) {
+  outline: none;
+}
+.mixer-diagram .mixer-cable {
+  stroke: var(--line);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.mixer-diagram .mixer-label {
+  font-size: 26px;
+  paint-order: stroke;
+  fill: var(--muted);
+  stroke: var(--panel);
+  stroke-width: 8px;
+}
+.mixer-flows,
+.mixer-marks {
+  pointer-events: none;
+}
+/* non-scaling-stroke: the same thickness on screen in both diagrams, which have different scales */
+.mixer-diagram .mixer-flow {
+  vector-effect: non-scaling-stroke;
+  stroke: var(--sig);
+  stroke-width: 2.5px;
+  stroke-dasharray: 8 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: mixer-flow 0.8s linear infinite;
+}
+@keyframes mixer-flow {
+  to {
+    stroke-dashoffset: -13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mixer-diagram .mixer-flow {
+    animation: none;
+  }
+}
+.mixer-diagram .mixer-name {
+  fill: var(--sig, var(--text));
+}
+.sig-mic1 {
+  --sig: var(--sig-mic1);
+}
+.sig-mic2 {
+  --sig: var(--sig-mic2);
+}
+.sig-guitar {
+  --sig: var(--sig-guitar);
+}
+.sig-drums {
+  --sig: var(--sig-drums);
+}
+.sig-track {
+  --sig: var(--sig-track);
+}
+.sig-streamIn {
+  --sig: var(--sig-stream-in);
+}
+.mixer-diagram .mixer-lever {
+  stroke: var(--text);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.mixer-mark {
+  fill: var(--signal-mark-fill);
+  stroke: var(--signal-mark);
+  stroke-width: 8;
+}
